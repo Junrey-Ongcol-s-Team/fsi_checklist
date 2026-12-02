@@ -80,6 +80,7 @@ public sealed class DatabaseService
         new("seeds/026c.sql", "seed.026c", 1),   // Gasoline station: N/A sa Building/Occupancy Permit, FSIC, NTCV, Bus. Permit, License, Electrical (date = N/A)
         new("seeds/069h.sql", "seed.069h", 1),   // FSIC renewal: N/A button sa matag numero 1-13 (assessment)
         new("seeds/station_defaults.sql", "seed.station_defaults", 1),   // Letterhead: default nga Tangub City Fire Station (kung blangko ang Settings)
+        new("seeds/users.sql", "seed.users", 1),   // Users table (CREATE TABLE IF NOT EXISTS) para sa Firebase verification + offline login
     ];
 
     private readonly IDbContextFactory<AppDbContext> _contextFactory;

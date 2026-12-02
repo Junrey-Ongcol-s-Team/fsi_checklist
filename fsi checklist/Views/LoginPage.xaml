@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="fsi_checklist.Views.LoginPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Login"
+    Shell.FlyoutBehavior="Disabled"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="30,60"
+            Spacing="20"
+            VerticalOptions="Center">
+
+            <Label
+                SemanticProperties.HeadingLevel="Level1"
+                Style="{StaticResource Headline}"
+                Text="Welcome Back" />
+
+            <Label
+                HorizontalOptions="Center"
+                Style="{StaticResource SubHeadline}"
+                Text="Log in to continue" />
+
+            <Entry
+                Keyboard="Email"
+                Placeholder="Email"
+                Text="{Binding Email}" />
+
+            <!-- Password + Show/Hide button -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                <Entry
+                    Grid.Column="0"
+                    IsPassword="{Binding IsPasswordHidden}"
+                    Placeholder="Password"
+                    ReturnCommand="{Binding LoginCommand}"
+                    ReturnType="Done"
+                    Text="{Binding Password}" />
+                <Button
+                    Grid.Column="1"
+                    Padding="8,0"
+                    BackgroundColor="Transparent"
+                    Command="{Binding TogglePasswordVisibilityCommand}"
+                    Text="{Binding PasswordToggleText}"
+                    TextColor="{AppThemeBinding Light={StaticResource Primary},
+                    Dark={StaticResource White}}"
+                    VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Remember me -->
+            <HorizontalStackLayout Spacing="4">
+                <CheckBox IsChecked="{Binding RememberMe}" VerticalOptions="Center" />
+                <Label Text="Remember me" VerticalOptions="Center">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ToggleRememberMeCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </HorizontalStackLayout>
+
+            <Label
+                HorizontalOptions="Center"
+                HorizontalTextAlignment="Center"
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="Red" />
+
+            <Button
+                Command="{Binding LoginCommand}"
+                HorizontalOptions="Fill"
+                Text="Login" />
+
+            <Label
+                HorizontalOptions="Center"
+                Text="Don't have an account?" />
+
+            <Button
+                Command="{Binding GoToSignUpCommand}"
+                HorizontalOptions="Fill"
+                Style="{StaticResource OutlinedButton}"
+                Text="Sign Up" />
+
+            <ActivityIndicator
+                HorizontalOptions="Center"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

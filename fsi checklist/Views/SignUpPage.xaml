@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="fsi_checklist.Views.SignUpPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Sign Up">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="30,40"
+            Spacing="16">
+
+            <Label
+                SemanticProperties.HeadingLevel="Level1"
+                Style="{StaticResource Headline}"
+                Text="Create Account" />
+
+            <!-- ============ PANEL 1: the sign-up form ============ -->
+            <VerticalStackLayout
+                IsVisible="{Binding IsFormVisible}"
+                Spacing="16">
+
+                <Label
+                    HorizontalOptions="Center"
+                    Style="{StaticResource SubHeadline}"
+                    Text="Fill in your details to register" />
+
+                <Entry
+                    Placeholder="Last name"
+                    Text="{Binding LastName}" />
+
+                <Entry
+                    Placeholder="First name"
+                    Text="{Binding FirstName}" />
+
+                <Entry
+                    Keyboard="Email"
+                    Placeholder="Email"
+                    Text="{Binding Email}" />
+
+                <Entry
+                    Keyboard="Telephone"
+                    MaxLength="13"
+                    Placeholder="Contact number"
+                    Text="{Binding ContactNumber}" />
+
+                <Entry
+                    MaxLength="200"
+                    Placeholder="Fire Station"
+                    Text="{Binding FireStation}" />
+
+                <Entry
+                    IsPassword="True"
+                    Placeholder="Password"
+                    Text="{Binding Password}" />
+
+                <Entry
+                    IsPassword="True"
+                    Placeholder="Confirm password"
+                    Text="{Binding ConfirmPassword}" />
+
+                <Button
+                    Command="{Binding VeryEmailCommand}"
+                    HorizontalOptions="Fill"
+                    Text="Verify Email" />
+
+                <Button
+                    Command="{Binding BackToLoginCommand}"
+                    HorizontalOptions="Fill"
+                    Style="{StaticResource OutlinedButton}"
+                    Text="Back to Login" />
+            </VerticalStackLayout>
+
+            <!-- ============ PANEL 2: waiting for the user to verify ============ -->
+            <VerticalStackLayout
+                IsVisible="{Binding IsAwaitingVerification}"
+                Spacing="16">
+
+                <Label
+                    HorizontalOptions="Center"
+                    Style="{StaticResource SubHeadline}"
+                    Text="Check your email" />
+
+                <Label
+                    HorizontalTextAlignment="Center"
+                    Text="{Binding Email, StringFormat='We sent a verification link to {0}. Open it, then tap the button below.'}" />
+
+                <Button
+                    Command="{Binding CheckVerificationCommand}"
+                    HorizontalOptions="Fill"
+                    Text="I've verified my email" />
+
+                <Button
+                    Command="{Binding ResendEmailCommand}"
+                    HorizontalOptions="Fill"
+                    Style="{StaticResource OutlinedButton}"
+                    Text="Resend email" />
+
+                <Button
+                    Command="{Binding CancelVerificationCommand}"
+                    HorizontalOptions="Fill"
+                    Style="{StaticResource OutlinedButton}"
+                    Text="Edit details" />
+            </VerticalStackLayout>
+
+            <!-- ============ Shown in both states ============ -->
+            <Label
+                HorizontalOptions="Center"
+                HorizontalTextAlignment="Center"
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="Red" />
+
+            <ActivityIndicator
+                HorizontalOptions="Center"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

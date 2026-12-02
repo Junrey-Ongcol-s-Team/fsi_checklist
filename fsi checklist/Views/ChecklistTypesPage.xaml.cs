@@ -1,6 +1,4 @@
-// =====================================================================
-// Code-behind: i-load ang mga button matag higayon nga makita ang page.
-// =====================================================================
+
 using fsi_checklist.ViewModels;
 
 namespace fsi_checklist.Views;
@@ -15,10 +13,12 @@ public partial class ChecklistTypesPage : ContentPage
         BindingContext = _viewModel = viewModel;
     }
 
-    // PAG-TAP SA DAGKONG BUTTON: ablihan ang New inspection para niini nga form.
+    // PAG-TAP SA CHECKLIST
     private async void OnTileTapped(object? sender, TappedEventArgs e)
     {
-        var tile = e.Parameter as ChecklistTile ?? (sender as BindableObject)?.BindingContext as ChecklistTile;
+        var tile = e.Parameter as ChecklistTile
+            ?? (sender as BindableObject)?.BindingContext as ChecklistTile;
+
         if (tile != null)
             await _viewModel.OpenCommand.ExecuteAsync(tile);
     }

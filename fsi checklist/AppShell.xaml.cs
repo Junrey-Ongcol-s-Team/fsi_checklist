@@ -22,6 +22,8 @@ namespace fsi_checklist
             Routing.RegisterRoute(nameof(EditDetailsPage), typeof(EditDetailsPage));
             Routing.RegisterRoute(nameof(FormPage), typeof(FormPage));
             Routing.RegisterRoute(nameof(SettingsPage), typeof(SettingsPage));
+            Routing.RegisterRoute(nameof(LoginPage), typeof(LoginPage));
+            Routing.RegisterRoute(nameof(SignUpPage), typeof(SignUpPage));
         }
     }
 }

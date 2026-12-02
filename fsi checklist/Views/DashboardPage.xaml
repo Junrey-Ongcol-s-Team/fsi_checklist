@@ -1,25 +1,22 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!--
-    PAGE 2 (Dashboard): search bar, 4 ka indicator, ug listahan sa inspections nga naay progress bar.
--->
 <ContentPage
     x:Class="fsi_checklist.Views.DashboardPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:dash="clr-namespace:fsi_checklist.Controls.Dashboard"
     xmlns:vm="clr-namespace:fsi_checklist.ViewModels"
-    Title="Inspections">
+    Title="Dashboard"
+    BackgroundColor="{StaticResource Gray100}">
 
     <ContentPage.Resources>
         <Style x:Key="MetricCard" TargetType="Border">
-            <Setter Property="Padding" Value="12" />
+            <Setter Property="Padding" Value="14,12" />
             <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F1F1F1, Dark=#2A2A2A}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         </Style>
         <Style x:Key="MetricCaption" TargetType="Label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#616161, Dark=#B0B0B0}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontAttributes" Value="Bold" />
         </Style>
         <Style x:Key="MetricNumber" TargetType="Label">
             <Setter Property="FontSize" Value="28" />
@@ -27,215 +24,227 @@
         </Style>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
-        <!--  SEARCH BAR: mangita sa owner, business, plate no., form, reference o status  -->
-        <SearchBar
+        <Grid
             Grid.Row="0"
-            Margin="4,4,4,0"
-            Placeholder="Search owner, business, plate no., form, reference or status"
-            Text="{Binding SearchText}" />
+            Margin="12,12,12,0"
+            ColumnDefinitions="*,*"
+            ColumnSpacing="10"
+            IsVisible="{Binding IsNotViewingAll}"
+            RowDefinitions="Auto,Auto"
+            RowSpacing="10">
 
-        <!--  ANG 4 KA INDICATOR: i-tap aron mo-filter, i-tap usab aron ipakita tanan  -->
-        <!--  (Gibalhin gawas sa CollectionView aron dili magdungan sa "walay sulod" nga text)  -->
-            <Grid
-            Grid.Row="1"
-            Margin="12,10,12,12"
-                    ColumnDefinitions="*,*"
-                ColumnSpacing="10"
-                RowDefinitions="Auto,Auto"
-                RowSpacing="10">
+            <Border Grid.Row="0" Grid.Column="0" BackgroundColor="#FFF4CC" Style="{StaticResource MetricCard}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="DRAFT" />
+                </Border.GestureRecognizers>
+                <Border.Triggers>
+                    <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="DRAFT">
+                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                        <Setter Property="StrokeThickness" Value="2" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <VerticalStackLayout>
+                    <Label Style="{StaticResource MetricCaption}" Text="Drafts" TextColor="#8A6D00" />
+                    <Label Style="{StaticResource MetricNumber}" Text="{Binding Drafts}" TextColor="#8A6D00" />
+                </VerticalStackLayout>
+            </Border>
 
-                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricCard}">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="DRAFT" />
-                    </Border.GestureRecognizers>
-                    <Border.Triggers>
-                        <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="DRAFT">
-                            <Setter Property="Stroke" Value="{StaticResource Primary}" />
-                            <Setter Property="StrokeThickness" Value="2" />
-                        </DataTrigger>
-                    </Border.Triggers>
-                    <VerticalStackLayout>
-                        <Label Style="{StaticResource MetricCaption}" Text="Drafts" />
-                        <Label Style="{StaticResource MetricNumber}" Text="{Binding Drafts}" />
-                    </VerticalStackLayout>
-                </Border>
+            <Border Grid.Row="0" Grid.Column="1" BackgroundColor="#FFE0B2" Style="{StaticResource MetricCard}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="MISSING" />
+                </Border.GestureRecognizers>
+                <Border.Triggers>
+                    <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="MISSING">
+                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                        <Setter Property="StrokeThickness" Value="2" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <VerticalStackLayout>
+                    <Label Style="{StaticResource MetricCaption}" Text="Missing signature" TextColor="#E65100" />
+                    <Label Style="{StaticResource MetricNumber}" Text="{Binding MissingSignatures}" TextColor="#E65100" />
+                </VerticalStackLayout>
+            </Border>
 
-                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricCard}">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="MISSING" />
-                    </Border.GestureRecognizers>
-                    <Border.Triggers>
-                        <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="MISSING">
-                            <Setter Property="Stroke" Value="{StaticResource Primary}" />
-                            <Setter Property="StrokeThickness" Value="2" />
-                        </DataTrigger>
-                    </Border.Triggers>
-                    <VerticalStackLayout>
-                        <Label Style="{StaticResource MetricCaption}" Text="Missing signature" />
-                        <Label Style="{StaticResource MetricNumber}" Text="{Binding MissingSignatures}" />
-                    </VerticalStackLayout>
-                </Border>
+            <Border Grid.Row="1" Grid.Column="0" BackgroundColor="#C8E6C9" Style="{StaticResource MetricCard}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="COMPLETED" />
+                </Border.GestureRecognizers>
+                <Border.Triggers>
+                    <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="COMPLETED">
+                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                        <Setter Property="StrokeThickness" Value="2" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <VerticalStackLayout>
+                    <Label Style="{StaticResource MetricCaption}" Text="Completed" TextColor="#1B5E20" />
+                    <Label Style="{StaticResource MetricNumber}" Text="{Binding Completed}" TextColor="#1B5E20" />
+                </VerticalStackLayout>
+            </Border>
 
-                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricCard}">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="COMPLETED" />
-                    </Border.GestureRecognizers>
-                    <Border.Triggers>
-                        <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="COMPLETED">
-                            <Setter Property="Stroke" Value="{StaticResource Primary}" />
-                            <Setter Property="StrokeThickness" Value="2" />
-                        </DataTrigger>
-                    </Border.Triggers>
-                    <VerticalStackLayout>
-                        <Label Style="{StaticResource MetricCaption}" Text="Completed" />
-                        <Label Style="{StaticResource MetricNumber}" Text="{Binding Completed}" />
-                    </VerticalStackLayout>
-                </Border>
+            <Border Grid.Row="1" Grid.Column="1" BackgroundColor="#BBDEFB" Style="{StaticResource MetricCard}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="AWAITING" />
+                </Border.GestureRecognizers>
+                <Border.Triggers>
+                    <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="AWAITING">
+                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                        <Setter Property="StrokeThickness" Value="2" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <VerticalStackLayout>
+                    <Label Style="{StaticResource MetricCaption}" Text="Awaiting approval" TextColor="#0D47A1" />
+                    <Label Style="{StaticResource MetricNumber}" Text="{Binding AwaitingApproval}" TextColor="#0D47A1" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
 
-                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricCard}">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding SetFilterCommand}" CommandParameter="AWAITING" />
-                    </Border.GestureRecognizers>
-                    <Border.Triggers>
-                        <DataTrigger Binding="{Binding SelectedFilter}" TargetType="Border" Value="AWAITING">
-                            <Setter Property="Stroke" Value="{StaticResource Primary}" />
-                            <Setter Property="StrokeThickness" Value="2" />
-                        </DataTrigger>
-                    </Border.Triggers>
-                    <VerticalStackLayout>
-                        <Label Style="{StaticResource MetricCaption}" Text="Awaiting approval" />
-                        <Label Style="{StaticResource MetricNumber}" Text="{Binding AwaitingApproval}" />
-                    </VerticalStackLayout>
-                </Border>
-            </Grid>
+        <Grid Grid.Row="1" Margin="12,10,12,0" ColumnDefinitions="*,110" ColumnSpacing="8">
+            <SearchBar
+                Placeholder="Search owner, business, plate no., form, reference or status"
+                Text="{Binding SearchText}" />
+            <Border
+                Grid.Column="1"
+                BackgroundColor="White"
+                IsVisible="{Binding IsViewingAll}"
+                Padding="8,0"
+                Stroke="{StaticResource Gray200}"
+                StrokeShape="RoundRectangle 8"
+                StrokeThickness="1"
+                VerticalOptions="Center">
+                <Entry
+                    Keyboard="Numeric"
+                    Placeholder="Show rows"
+                    Text="{Binding ShowRowsText}" />
+            </Border>
+        </Grid>
 
-        <RefreshView
-            Grid.Row="2"
-            IsVisible="{Binding HasItems}"
-            Command="{Binding RefreshCommand}"
-            IsRefreshing="{Binding IsRefreshing}">
-            <CollectionView
-                Margin="12,0"
-                ItemsSource="{Binding Items}"
-                SelectionMode="None">
+        <Grid Grid.Row="2" Margin="16,6,16,4" ColumnDefinitions="*,Auto">
+            <Label
+                FontSize="14"
+                Text="Recent"
+                TextColor="{StaticResource Gray500}"
+                VerticalOptions="Center" />
+            <Label
+                Grid.Column="1"
+                FontAttributes="Bold"
+                FontSize="14"
+                IsVisible="{Binding IsNotViewingAll}"
+                Text="View all"
+                TextColor="{StaticResource Primary}"
+                TextDecorations="Underline"
+                VerticalOptions="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ViewAllCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+            <Label
+                Grid.Column="1"
+                FontAttributes="Bold"
+                FontSize="14"
+                IsVisible="{Binding IsViewingAll}"
+                Text="Show recent"
+                TextColor="{StaticResource Primary}"
+                TextDecorations="Underline"
+                VerticalOptions="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ShowRecentCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+        </Grid>
 
-
-
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <!--  USA KA CARD: swipe sa wala aron i-delete (draft ra)  -->
-                        <SwipeView Margin="0,0,0,10">
-                            <SwipeView.RightItems>
-                                <SwipeItems Mode="Reveal">
-                                    <!--  Ang SwipeItem wala sa visual tree, busa dili niya makit-an ang ViewModel pinaagi sa RelativeSource.  -->
-                                    <!--  Mao nga ang Delete gi-handle sa code-behind (OnDeleteInvoked).  -->
-                                    <SwipeItem
-                                        BackgroundColor="#C62828"
-                                        CommandParameter="{Binding .}"
-                                        Invoked="OnDeleteInvoked"
-                                        IsVisible="{Binding CanDelete}"
-                                        Text="Delete" />
-                                </SwipeItems>
-                            </SwipeView.RightItems>
-
-                            <Border
-                                Padding="14,12"
-                                BackgroundColor="{AppThemeBinding Light=White, Dark=#1E1E1E}"
-                                SemanticProperties.Description="{Binding AccessibilityText}"
-                                Stroke="{AppThemeBinding Light=#E0E0E0, Dark=#3C3C3C}"
-                                StrokeShape="RoundRectangle 12"
-                                StrokeThickness="1">
-                                <Border.GestureRecognizers>
-                                    <!--  Code-behind handler (dili RelativeSource): ang RelativeSource mahimong null kung tangtangon ang page, ug mo-crash.  -->
-                                    <TapGestureRecognizer CommandParameter="{Binding .}" Tapped="OnCardTapped" />
-                                </Border.GestureRecognizers>
-
-                                <Grid
-                                    ColumnDefinitions="*,Auto"
-                                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
-                                    RowSpacing="3">
-                                    <!--  Checkbox (Select mode, para sa Export) + ngalan sa owner  -->
-                                    <Grid ColumnDefinitions="Auto,*">
-                                        <dash:SelectInspectionCheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsVisible="{Binding IsSelecting}" />
-                                        <Label
+        <Grid Grid.Row="3">
+            <RefreshView
+                Command="{Binding RefreshCommand}"
+                IsRefreshing="{Binding IsRefreshing}"
+                IsVisible="{Binding HasItems}">
+                <CollectionView Margin="12,0" ItemsSource="{Binding Items}" SelectionMode="None">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <SwipeView Margin="0,0,0,10">
+                                <SwipeView.RightItems>
+                                    <SwipeItems Mode="Reveal">
+                                        <SwipeItem
+                                            BackgroundColor="#C62828"
+                                            CommandParameter="{Binding .}"
+                                            Invoked="OnDeleteInvoked"
+                                            IsVisible="{Binding CanDelete}"
+                                            Text="Delete" />
+                                    </SwipeItems>
+                                </SwipeView.RightItems>
+                                <Border
+                                    Padding="14,12"
+                                    BackgroundColor="White"
+                                    SemanticProperties.Description="{Binding AccessibilityText}"
+                                    Stroke="{StaticResource Gray200}"
+                                    StrokeShape="RoundRectangle 14"
+                                    StrokeThickness="1">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer CommandParameter="{Binding .}" Tapped="OnCardTapped" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="3">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <dash:SelectInspectionCheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsVisible="{Binding IsSelecting}" />
+                                            <Label
+                                                Grid.Column="1"
+                                                FontAttributes="Bold"
+                                                FontSize="16"
+                                                LineBreakMode="TailTruncation"
+                                                Text="{Binding Title}"
+                                                TextColor="{StaticResource Gray900}"
+                                                VerticalOptions="Center" />
+                                        </Grid>
+                                        <Border
                                             Grid.Column="1"
-                                            FontAttributes="Bold"
-                                            FontSize="16"
-                                            LineBreakMode="TailTruncation"
-                                            Text="{Binding Title}"
-                                            VerticalOptions="Center" />
+                                            Padding="9,3"
+                                            BackgroundColor="{Binding StateColor}"
+                                            StrokeShape="RoundRectangle 10"
+                                            StrokeThickness="0">
+                                            <Label FontSize="12" Text="{Binding StateText}" TextColor="#1F1F1F" />
+                                        </Border>
+                                        <Label Grid.Row="1" Grid.ColumnSpan="2" FontSize="14" Text="{Binding SubTitle}" TextColor="{StaticResource Gray600}" />
+                                        <Label Grid.Row="2" Grid.ColumnSpan="2" FontSize="12" Text="{Binding DetailLine}" TextColor="{StaticResource Gray500}" />
+                                        <ProgressBar
+                                            Grid.Row="3"
+                                            Grid.ColumnSpan="2"
+                                            Margin="0,6,0,0"
+                                            Progress="{Binding Fraction}"
+                                            ProgressColor="{Binding ProgressColor}" />
+                                        <Label Grid.Row="4" Grid.ColumnSpan="2" FontSize="12" Text="{Binding ProgressText}" TextColor="{StaticResource Gray500}" />
+                                        <FlexLayout Grid.Row="5" Grid.ColumnSpan="2" Margin="0,6,0,0" Wrap="Wrap">
+                                            <dash:ViewResultButton Clicked="OnViewResultsClicked" />
+                                            <dash:EditEntriesButton Clicked="OnEditClicked" IsVisible="{Binding CanEdit}" />
+                                            <dash:LockInspectionButton Clicked="OnLockClicked" IsLocked="{Binding IsLocked}" />
+                                        </FlexLayout>
                                     </Grid>
-                                    <Border
-                                        Grid.Column="1"
-                                        Padding="9,3"
-                                        BackgroundColor="{Binding StateColor}"
-                                        StrokeShape="RoundRectangle 10"
-                                        StrokeThickness="0">
-                                        <Label
-                                            FontSize="12"
-                                            Text="{Binding StateText}"
-                                            TextColor="#1F1F1F" />
-                                    </Border>
-                                    <Label
-                                        Grid.Row="1"
-                                        Grid.ColumnSpan="2"
-                                        FontSize="14"
-                                        Text="{Binding SubTitle}" />
-                                    <Label
-                                        Grid.Row="2"
-                                        Grid.ColumnSpan="2"
-                                        FontSize="12"
-                                        Text="{Binding DetailLine}"
-                                        TextColor="{AppThemeBinding Light=#616161, Dark=#B0B0B0}" />
-                                    <!--  PROGRESS BAR: green = humana, yellow = naay kulang  -->
-                                    <ProgressBar
-                                        Grid.Row="3"
-                                        Grid.ColumnSpan="2"
-                                        Margin="0,6,0,0"
-                                        Progress="{Binding Fraction}"
-                                        ProgressColor="{Binding ProgressColor}" />
-                                    <Label
-                                        Grid.Row="4"
-                                        Grid.ColumnSpan="2"
-                                        FontSize="12"
-                                        Text="{Binding ProgressText}"
-                                        TextColor="{AppThemeBinding Light=#616161, Dark=#B0B0B0}" />
-                                    <!--  3 KA BUTTON (kaugalingong controls sa Controls/Dashboard):  -->
-                                    <!--  View result | Edit (details, dayon entries) | Lock this inspection  -->
-                                    <FlexLayout
-                                        Grid.Row="5"
-                                        Grid.ColumnSpan="2"
-                                        Margin="0,6,0,0"
-                                        Wrap="Wrap">
-                                        <dash:ViewResultButton Clicked="OnViewResultsClicked" />
-                                        <dash:EditEntriesButton Clicked="OnEditClicked" IsVisible="{Binding CanEdit}" />
-                                        <dash:LockInspectionButton Clicked="OnLockClicked" IsLocked="{Binding IsLocked}" />
-                                    </FlexLayout>
-                                </Grid>
-                            </Border>
-                        </SwipeView>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
-        </RefreshView>
+                                </Border>
+                            </SwipeView>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </RefreshView>
 
-        <!--  KUNG WALAY SULOD ang listahan: ipakita kini nga mensahe.  -->
-        <!--  Naa kini sa row 2 (ILALOM sa 4 ka indicator, sa tunga sa bakante nga lugar), dili sa kilid.  -->
-        <Label
-            Grid.Row="2"
-            Margin="24,0"
-            FontSize="16"
-            HorizontalTextAlignment="Center"
-            IsVisible="{Binding IsEmpty}"
-            Text="{Binding EmptyText}"
-            TextColor="{AppThemeBinding Light=#616161, Dark=#B0B0B0}"
-            VerticalOptions="Center" />
+            <Label
+                Margin="24,0"
+                FontSize="16"
+                HorizontalTextAlignment="Center"
+                IsVisible="{Binding IsEmpty}"
+                Text="{Binding EmptyText}"
+                TextColor="{StaticResource Gray500}"
+                VerticalOptions="Center" />
 
-        <!--  UBOS (tanan kaugalingong controls): normal = Select | Import | + New inspection;  Select mode = Cancel | Select all | Export (n)  -->
-        <!--  (kaugalingong controls sa Controls/Dashboard)  -->
-        <Grid Grid.Row="3" Margin="16,8,16,16">
+
+            <ActivityIndicator
+                IsRunning="{Binding IsListLoading}"
+                IsVisible="{Binding IsListLoading}"
+                Color="{StaticResource Primary}"
+                VerticalOptions="Start"
+                HorizontalOptions="Center"
+                Margin="0,8,0,0" />
+        </Grid>
+
+        <Grid Grid.Row="4" Margin="16,8,16,16">
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsVisible="{Binding IsNotSelecting}">
                 <dash:SelectInspectionsButton Command="{Binding StartSelectCommand}" />
                 <dash:ImportBundleButton Grid.Column="1" Command="{Binding ImportCommand}" />

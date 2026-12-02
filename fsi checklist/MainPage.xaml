@@ -1,38 +1,149 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-    PAGE 1 (Main page): ang titulo ug duha ka button (Inspections ug Settings).
+PAGE 1 (Main page) – modern layout using app theme colors.
+All bindings and commands remain unchanged.
 -->
 <ContentPage
     x:Class="fsi_checklist.MainPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:viewmodels="clr-namespace:fsi_checklist.ViewModels">
+    xmlns:viewmodels="clr-namespace:fsi_checklist.ViewModels"
+    Title="Home"
+    BackgroundColor="{StaticResource Gray100}">
 
-    <ScrollView>
-        <VerticalStackLayout
-            Padding="30,60"
-            Spacing="25"
-            VerticalOptions="Center">
+    <Grid RowDefinitions="Auto,*,Auto">
 
-            <Label
-                SemanticProperties.HeadingLevel="Level1"
-                Style="{StaticResource Headline}"
-                Text="BFP Fire System Checklist Inspection" />
+        <!-- Top header bar -->
+        <Border
+            Grid.Row="0"
+            BackgroundColor="{StaticResource Primary}"
+            Padding="24,20"
+            StrokeThickness="0">
+            <VerticalStackLayout Spacing="4">
+                <Label
+                    Text="{Binding WelcomeText}"
+                    TextColor="{StaticResource PrimaryDark}"
+                    FontSize="14"
+                    HorizontalOptions="Center" />
+                <Label
+                    Text="BFP Fire Inspection Checklist App"
+                    TextColor="White"
+                    FontSize="22"
+                    FontAttributes="Bold"
+                    HorizontalOptions="Center" />
+                <Label
+                    Text="Digital companion for Fire Safety Inspectors"
+                    TextColor="{StaticResource Secondary}"
+                    FontSize="14"
+                    HorizontalOptions="Center" />
+            </VerticalStackLayout>
+        </Border>
 
-            <Label
-                SemanticProperties.HeadingLevel="Level2"
-                Style="{StaticResource SubHeadline}"
-                Text="with E-Signature" />
+        <!-- Main content -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout
+                Padding="24,28"
+                Spacing="20"
+                VerticalOptions="Center">
 
-            <Button
-                Command="{Binding OpenInspectionPageCommand}"
-                HorizontalOptions="Fill"
-                Text="Inspections" />
-            <Button
-                Command="{Binding OpenSettingsCommand}"
-                HorizontalOptions="Fill"
-                Text="Settings" />
-        </VerticalStackLayout>
-    </ScrollView>
+                <!-- Inspections Card -->
+                <Border
+                    BackgroundColor="White"
+                    Stroke="{StaticResource Gray200}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="20">
+                    <Border.Shadow>
+                        <Shadow Brush="Black" Offset="0,4" Radius="12" Opacity="0.08" />
+                    </Border.Shadow>
 
+                    <VerticalStackLayout Spacing="14">
+                        <Label
+                            Text="Start Inspection"
+                            FontSize="16"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource Gray900}" />
+                        <Label
+                            Text="Create and manage fire system checklist inspections"
+                            FontSize="13"
+                            TextColor="{StaticResource Gray500}"
+                            LineBreakMode="WordWrap" />
+
+                        <Button
+                            Command="{Binding OpenInspectionPageCommand}"
+                            Text="Inspections"
+                            BackgroundColor="{StaticResource Primary}"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="48"
+                            HorizontalOptions="Fill" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Settings Card -->
+                <Border
+                    BackgroundColor="White"
+                    Stroke="{StaticResource Gray200}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="20">
+                    <Border.Shadow>
+                        <Shadow Brush="Black" Offset="0,4" Radius="12" Opacity="0.08" />
+                    </Border.Shadow>
+
+                    <VerticalStackLayout Spacing="14">
+                        <Label
+                            Text="App Settings"
+                            FontSize="16"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource Gray900}" />
+                        <Label
+                            Text="Manage account, preferences and application options"
+                            FontSize="13"
+                            TextColor="{StaticResource Gray500}"
+                            LineBreakMode="WordWrap" />
+
+                        <Button
+                            Command="{Binding OpenSettingsCommand}"
+                            Text="Settings"
+                            BackgroundColor="{StaticResource Secondary}"
+                            TextColor="{StaticResource Tertiary}"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="48"
+                            HorizontalOptions="Fill"
+                            BorderColor="{StaticResource PrimaryDark}"
+                            BorderWidth="1" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Logout Button -->
+                <Button
+                    Command="{Binding LogoutCommand}"
+                    Text="Logout"
+                    BackgroundColor="Transparent"
+                    TextColor="{StaticResource Tertiary}"
+                    FontAttributes="Bold"
+                    FontSize="15"
+                    HeightRequest="48"
+                    HorizontalOptions="Fill"
+                    BorderColor="{StaticResource PrimaryDark}"
+                    BorderWidth="1.5"
+                    CornerRadius="12"
+                    Margin="0,8,0,0" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Footer -->
+        <Label
+            Grid.Row="2"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
+
+    </Grid>
 </ContentPage>

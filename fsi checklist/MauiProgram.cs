@@ -57,7 +57,9 @@ namespace fsi_checklist
             builder.Services.AddSingleton<InspectionService>();
             builder.Services.AddSingleton<AppSettingsService>();
             builder.Services.AddSingleton<PrintService>();   // Print: pun-on ang BFP form (.docx)
-
+            builder.Services.AddSingleton<FirebaseAuthService>();
+            builder.Services.AddSingleton<UserService>();
+            builder.Services.AddSingleton<SessionService>();
             // pages & view models
             // Transient = bag-ong kopya matag abli sa page (mga page ug ViewModel).
             builder.Services.AddTransient<MainPageViewModel>();
@@ -82,6 +84,12 @@ namespace fsi_checklist
             builder.Services.AddTransient<FormPage>();
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();
+            builder.Services.AddTransient<LoginViewModel>();
+            builder.Services.AddTransient<LoginPage>();
+            builder.Services.AddTransient<SignUpViewModel>();
+            builder.Services.AddTransient<SignUpPage>();
+            
+
 
 #if DEBUG
             builder.Logging.AddDebug();

@@ -5,6 +5,7 @@
 //   - listahan: titulo = owner, ubos = unsang inspection, progress bar (green = humana, yellow = naay kulang)
 // =====================================================================
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using fsi_checklist.Services;
@@ -138,8 +139,29 @@ public sealed partial class DashboardPageViewModel : ObservableObject
             _ => "No inspections yet. Tap “New inspection” to start.",
         };
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    private CancellationTokenSource? _searchDebounce;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+        _searchDebounce = new CancellationTokenSource();
+        var token = _searchDebounce.Token;
+        _ = DebounceSearchAsync(token);
+    }
     partial void OnSelectedFilterChanged(string value) => ApplyFilter();
+    private async Task DebounceSearchAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(300, token);
+            ApplyFilter();
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke cancelled this one.
+        }
+    }
 
     // Kuhaon ang data gikan sa database, i-update ang 4 ka numero, ug i-filter ang listahan.
     // GUARD: para dili mag-doble ang pag-load (pananglitan OnAppearing ug OnInspectionIdChanged
@@ -189,32 +211,108 @@ public sealed partial class DashboardPageViewModel : ObservableObject
         try { await LoadAsync(); }
         finally { IsRefreshing = false; }
     }
+    private const int RecentCount = 5;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotViewingAll))]
+    private bool isViewingAll;
+
+    public bool IsNotViewingAll => !IsViewingAll;
+
+    [ObservableProperty]
+    private string showRowsText = string.Empty;
+
+    [ObservableProperty]
+    private bool isListLoading;
+    partial void OnShowRowsTextChanged(string value)
+    {
+        try
+        {
+            Debug.WriteLine($"[Dashboard] ShowRowsText='{value}'");
+            if (IsViewingAll)
+                ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[Dashboard] OnShowRowsTextChanged failed");
+            Debug.WriteLine(ex);
+        }
+    }
     // I-filter ang listahan base sa gipiling indicator ug sa gi-type sa search bar.
     private void ApplyFilter()
     {
-        IEnumerable<DashboardRow> query = _all;
-
-        query = SelectedFilter switch
+        try
         {
-            "DRAFT" => query.Where(r => r.State == InspectionState.Draft),
-            "MISSING" => query.Where(r => r.State == InspectionState.MissingSignature),
-            "COMPLETED" => query.Where(r => r.State == InspectionState.Completed),
-            "AWAITING" => query.Where(r => r.State == InspectionState.AwaitingApproval),
-            _ => query,
-        };
+            Debug.WriteLine($"[Dashboard] ApplyFilter filter={SelectedFilter} viewAll={IsViewingAll}");
+            IEnumerable<DashboardRow> query = _all;
 
-        string search = (SearchText ?? string.Empty).Trim().ToLowerInvariant();
-        if (search.Length > 0)
-            query = query.Where(r => r.SearchBlob.Contains(search));
+            query = SelectedFilter switch
+            {
+                "DRAFT" => query.Where(r => r.State == InspectionState.Draft),
+                "MISSING" => query.Where(r => r.State == InspectionState.MissingSignature),
+                "COMPLETED" => query.Where(r => r.State == InspectionState.Completed),
+                "AWAITING" => query.Where(r => r.State == InspectionState.AwaitingApproval),
+                _ => query,
+            };
 
-        Items.Clear();
-        foreach (var row in query)
-            Items.Add(row);
+            string search = (SearchText ?? string.Empty).Trim().ToLowerInvariant();
+            if (search.Length > 0)
+                query = query.Where(r => r.SearchBlob.Contains(search));
 
-        IsEmpty = Items.Count == 0;
+            var rows = query.ToList();
+            if (!IsViewingAll)
+                rows = rows.Take(RecentCount).ToList();
+            else if (int.TryParse(ShowRowsText, out int take) && take > 0)
+                rows = rows.Take(take).ToList();
+
+            Items.Clear();
+            foreach (var row in rows)
+                Items.Add(row);
+
+            IsEmpty = Items.Count == 0;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[Dashboard] ApplyFilter failed");
+            Debug.WriteLine(ex);
+        }
     }
-
+    [RelayCommand]
+    private async Task ViewAllAsync()
+    {
+        try
+        {
+            Debug.WriteLine("[Dashboard] ViewAll");
+            IsListLoading = true;
+            IsViewingAll = true;
+            await Task.Yield();
+            ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[Dashboard] ViewAll failed");
+            Debug.WriteLine(ex);
+        }
+        finally
+        {
+            IsListLoading = false;
+        }
+    }
+    [RelayCommand]
+    private void ShowRecent()
+    {
+        try
+        {
+            Debug.WriteLine("[Dashboard] ShowRecent");
+            IsViewingAll = false;
+            ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[Dashboard] ShowRecent failed");
+            Debug.WriteLine(ex);
+        }
+    }
     /// <summary>Tapping an indicator filters the list; tapping it again shows everything.</summary>
     [RelayCommand]
     private void SetFilter(string? filter) =>
