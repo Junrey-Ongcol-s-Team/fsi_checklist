@@ -8,83 +8,189 @@
     Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False">
 
-    <ScrollView>
-        <VerticalStackLayout
-            Padding="30,60"
-            Spacing="20"
-            VerticalOptions="Center">
+    <Grid RowDefinitions="Auto,*,Auto">
 
-            <Label
-                SemanticProperties.HeadingLevel="Level1"
-                Style="{StaticResource Headline}"
-                Text="Welcome Back" />
-
-            <Label
+        <!-- Header: pula nga background, logo ug titulo -->
+        <Border
+            Grid.Row="0"
+            BackgroundColor="{StaticResource Primary}"
+            Stroke="Transparent"
+            StrokeShape="RoundRectangle 0,0,32,32">
+            <VerticalStackLayout
+                Padding="30,60,30,40"
                 HorizontalOptions="Center"
-                Style="{StaticResource SubHeadline}"
-                Text="Log in to continue" />
+                Spacing="12">
 
-            <Entry
-                Keyboard="Email"
-                Placeholder="Email"
-                Text="{Binding Email}" />
+                <!-- Pwede nimo ilisan ug BFP logo Image kini -->
+                <Border
+                    BackgroundColor="White"
+                    HeightRequest="88"
+                    HorizontalOptions="Center"
+                    Stroke="Transparent"
+                    StrokeShape="RoundRectangle 44"
+                    WidthRequest="88">
+                    <Label
+                        FontSize="44"
+                        HorizontalOptions="Center"
+                        Text="🔥"
+                        VerticalOptions="Center" />
+                </Border>
 
-            <!-- Password + Show/Hide button -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                <Entry
-                    Grid.Column="0"
-                    IsPassword="{Binding IsPasswordHidden}"
-                    Placeholder="Password"
-                    ReturnCommand="{Binding LoginCommand}"
-                    ReturnType="Done"
-                    Text="{Binding Password}" />
+                <Label
+                    FontAttributes="Bold"
+                    FontSize="24"
+                    HorizontalOptions="Center"
+                    HorizontalTextAlignment="Center"
+                    SemanticProperties.HeadingLevel="Level1"
+                    Text="BFP Inspection Checklist App"
+                    TextColor="White" />
+
+                <Label
+                    FontSize="14"
+                    HorizontalOptions="Center"
+                    Opacity="0.85"
+                    Text="Log in to continue"
+                    TextColor="White" />
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Form -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout
+                Padding="24,28"
+                Spacing="16"
+                VerticalOptions="Center">
+
+                <Label
+                    FontAttributes="Bold"
+                    FontSize="22"
+                    Text="Welcome Back" />
+
+                <!-- Email -->
+                <Border
+                    Padding="12,0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource White},
+                    Dark={StaticResource Gray900}}"
+                    Stroke="{StaticResource Gray300}"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1">
+                    <Entry
+                        Keyboard="Email"
+                        Placeholder="Email"
+                        Text="{Binding Email}" />
+                </Border>
+
+                <!-- Password + Show/Hide button -->
+                <Border
+                    Padding="12,0,4,0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource White},
+                    Dark={StaticResource Gray900}}"
+                    Stroke="{StaticResource Gray300}"
+                    StrokeShape="RoundRectangle 12"
+                    StrokeThickness="1">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <Entry
+                            Grid.Column="0"
+                            IsPassword="{Binding IsPasswordHidden}"
+                            Placeholder="Password"
+                            ReturnCommand="{Binding LoginCommand}"
+                            ReturnType="Done"
+                            Text="{Binding Password}" />
+                        <Button
+                            Grid.Column="1"
+                            Padding="8,0"
+                            BackgroundColor="Transparent"
+                            Command="{Binding TogglePasswordVisibilityCommand}"
+                            FontAttributes="Bold"
+                            Text="{Binding PasswordToggleText}"
+                            TextColor="{AppThemeBinding Light={StaticResource Primary},
+                            Dark={StaticResource White}}"
+                            VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- Remember me (wala) ug Forgot password (tuo) -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <HorizontalStackLayout Grid.Column="0" Spacing="4">
+                        <CheckBox IsChecked="{Binding RememberMe}" VerticalOptions="Center" />
+                        <Label Text="Remember me" VerticalOptions="Center">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleRememberMeCommand}" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </HorizontalStackLayout>
+
+                    <Label
+                        Grid.Column="1"
+                        FontAttributes="Bold"
+                        Text="Forgot password?"
+                        TextColor="{AppThemeBinding Light={StaticResource Primary},
+                        Dark={StaticResource White}}"
+                        TextDecorations="Underline"
+                        VerticalOptions="Center">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ForgotPasswordCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+
+                <!-- Error message -->
+                <Label
+                    HorizontalOptions="Center"
+                    HorizontalTextAlignment="Center"
+                    IsVisible="{Binding HasError}"
+                    Text="{Binding ErrorMessage}"
+                    TextColor="Red" />
+
                 <Button
-                    Grid.Column="1"
-                    Padding="8,0"
-                    BackgroundColor="Transparent"
-                    Command="{Binding TogglePasswordVisibilityCommand}"
-                    Text="{Binding PasswordToggleText}"
-                    TextColor="{AppThemeBinding Light={StaticResource Primary},
-                    Dark={StaticResource White}}"
-                    VerticalOptions="Center" />
-            </Grid>
+                    CornerRadius="12"
+                    FontAttributes="Bold"
+                    Command="{Binding LoginCommand}"
+                    HeightRequest="50"
+                    HorizontalOptions="Fill"
+                    Text="Login" />
 
-            <!-- Remember me -->
-            <HorizontalStackLayout Spacing="4">
-                <CheckBox IsChecked="{Binding RememberMe}" VerticalOptions="Center" />
-                <Label Text="Remember me" VerticalOptions="Center">
-                    <Label.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding ToggleRememberMeCommand}" />
-                    </Label.GestureRecognizers>
-                </Label>
-            </HorizontalStackLayout>
+                <!-- Divider -->
+                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+                    <BoxView
+                        Grid.Column="0"
+                        BackgroundColor="{StaticResource Gray300}"
+                        HeightRequest="1"
+                        VerticalOptions="Center" />
+                    <Label
+                        Grid.Column="1"
+                        FontSize="12"
+                        Text="Don't have an account?"
+                        TextColor="{StaticResource Gray500}" />
+                    <BoxView
+                        Grid.Column="2"
+                        BackgroundColor="{StaticResource Gray300}"
+                        HeightRequest="1"
+                        VerticalOptions="Center" />
+                </Grid>
 
-            <Label
-                HorizontalOptions="Center"
-                HorizontalTextAlignment="Center"
-                IsVisible="{Binding HasError}"
-                Text="{Binding ErrorMessage}"
-                TextColor="Red" />
+                <Button
+                    CornerRadius="12"
+                    Command="{Binding GoToSignUpCommand}"
+                    HeightRequest="50"
+                    HorizontalOptions="Fill"
+                    Style="{StaticResource OutlinedButton}"
+                    Text="Sign Up" />
 
-            <Button
-                Command="{Binding LoginCommand}"
-                HorizontalOptions="Fill"
-                Text="Login" />
+                <ActivityIndicator
+                    HorizontalOptions="Center"
+                    IsRunning="{Binding IsBusy}"
+                    IsVisible="{Binding IsBusy}" />
+            </VerticalStackLayout>
+        </ScrollView>
 
-            <Label
-                HorizontalOptions="Center"
-                Text="Don't have an account?" />
-
-            <Button
-                Command="{Binding GoToSignUpCommand}"
-                HorizontalOptions="Fill"
-                Style="{StaticResource OutlinedButton}"
-                Text="Sign Up" />
-
-            <ActivityIndicator
-                HorizontalOptions="Center"
-                IsRunning="{Binding IsBusy}"
-                IsVisible="{Binding IsBusy}" />
-        </VerticalStackLayout>
-    </ScrollView>
+        <!-- Footer -->
+        <Label
+            Grid.Row="2"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
+    </Grid>
 </ContentPage>

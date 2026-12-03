@@ -66,7 +66,7 @@
         </DataTemplate>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*,Auto">
 
         <!--  ULOHAN: owner, form, detalye, status  -->
         <VerticalStackLayout
@@ -157,5 +157,13 @@
             IsRunning="{Binding IsBusy}"
             IsVisible="{Binding IsBusy}"
             VerticalOptions="Center" />
+
+        <Label
+            Grid.Row="2"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
     </Grid>
 </ContentPage>

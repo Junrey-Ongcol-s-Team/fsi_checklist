@@ -24,10 +24,21 @@
         </Style>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
+
+        <!-- Full name sa user (ibabaw sa wala) -->
+        <Label
+            Grid.Row="0"
+            Margin="16,12,16,0"
+            FontAttributes="Bold"
+            FontSize="16"
+            HorizontalOptions="Start"
+            LineBreakMode="TailTruncation"
+            Text="{Binding FullName, StringFormat='👤  {0}'}"
+            TextColor="{StaticResource Gray900}" />
 
         <Grid
-            Grid.Row="0"
+            Grid.Row="1"
             Margin="12,12,12,0"
             ColumnDefinitions="*,*"
             ColumnSpacing="10"
@@ -100,7 +111,7 @@
             </Border>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="12,10,12,0" ColumnDefinitions="*,110" ColumnSpacing="8">
+        <Grid Grid.Row="2" Margin="12,10,12,0" ColumnDefinitions="*,110" ColumnSpacing="8">
             <SearchBar
                 Placeholder="Search owner, business, plate no., form, reference or status"
                 Text="{Binding SearchText}" />
@@ -120,7 +131,7 @@
             </Border>
         </Grid>
 
-        <Grid Grid.Row="2" Margin="16,6,16,4" ColumnDefinitions="*,Auto">
+        <Grid Grid.Row="3" Margin="16,6,16,4" ColumnDefinitions="*,Auto">
             <Label
                 FontSize="14"
                 Text="Recent"
@@ -154,7 +165,7 @@
             </Label>
         </Grid>
 
-        <Grid Grid.Row="3">
+        <Grid Grid.Row="4">
             <RefreshView
                 Command="{Binding RefreshCommand}"
                 IsRefreshing="{Binding IsRefreshing}"
@@ -234,7 +245,6 @@
                 TextColor="{StaticResource Gray500}"
                 VerticalOptions="Center" />
 
-
             <ActivityIndicator
                 IsRunning="{Binding IsListLoading}"
                 IsVisible="{Binding IsListLoading}"
@@ -242,13 +252,38 @@
                 VerticalOptions="Start"
                 HorizontalOptions="Center"
                 Margin="0,8,0,0" />
+
+            <!-- Floating (+) button: bilog, ubos sa tuo, ibabaw sa listahan -->
+            <Button
+                Padding="0"
+                BackgroundColor="{StaticResource Primary}"
+                Command="{Binding NewInspectionCommand}"
+                CornerRadius="28"
+                FontSize="30"
+                HeightRequest="56"
+                HorizontalOptions="End"
+                IsVisible="{Binding IsNotSelecting}"
+                Margin="0,0,20,16"
+                SemanticProperties.Description="New inspection"
+                Text="+"
+                TextColor="White"
+                VerticalOptions="End"
+                WidthRequest="56">
+                <Button.Shadow>
+                    <Shadow
+                        Brush="Black"
+                        Offset="0,4"
+                        Opacity="0.3"
+                        Radius="8" />
+                </Button.Shadow>
+            </Button>
         </Grid>
 
-        <Grid Grid.Row="4" Margin="16,8,16,16">
-            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsVisible="{Binding IsNotSelecting}">
+        <!-- Ubos nga buttons (wala na ang New Inspection) -->
+        <Grid Grid.Row="5" Margin="16,8,16,16">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsNotSelecting}">
                 <dash:SelectInspectionsButton Command="{Binding StartSelectCommand}" />
                 <dash:ImportBundleButton Grid.Column="1" Command="{Binding ImportCommand}" />
-                <dash:NewInspectionButton Grid.Column="2" Command="{Binding NewInspectionCommand}" />
             </Grid>
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" IsVisible="{Binding IsSelecting}">
                 <dash:CancelSelectButton Command="{Binding CancelSelectCommand}" />
@@ -256,5 +291,14 @@
                 <dash:ExportBundleButton Grid.Column="2" Command="{Binding ExportCommand}" Text="{Binding ExportText}" />
             </Grid>
         </Grid>
+
+        <!-- Footer -->
+        <Label
+            Grid.Row="6"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
     </Grid>
 </ContentPage>

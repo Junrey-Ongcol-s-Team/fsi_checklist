@@ -13,8 +13,17 @@ public partial class SignUpViewModel : ObservableObject
 
     public SignUpViewModel(FirebaseAuthService firebase, UserService users)
     {
-        _firebase = firebase;
-        _users = users;
+        try
+        {
+            _firebase = firebase;
+            _users = users;
+            AppLog.Info("[SignUp] ViewModel initialized");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[SignUp] ViewModel initialization failed");
+            throw;
+        }
     }
 
     [ObservableProperty] private string lastName = string.Empty;
@@ -60,7 +69,7 @@ public partial class SignUpViewModel : ObservableObject
         }
         catch (FirebaseAuthException ex)
         {
-            AppLog.Info($"[SignUp] {action} stopped by Firebase error: {ex.Code}");
+            AppLog.Error(ex, $"[SignUp] {action} stopped by Firebase error: {ex.Code}");
             ErrorMessage = FirebaseAuthService.ToFriendlyMessage(ex.Code);
         }
         catch (Exception ex)
@@ -78,92 +87,125 @@ public partial class SignUpViewModel : ObservableObject
     // STEP 1: validate, create the Firebase account, send the verification email.
     // Nothing is saved to SQLite here.
     [RelayCommand]
-    private Task VeryEmailAsync() => RunAsync("Verify email (step 1)", async () =>
+    private async Task VeryEmailAsync()
     {
-        if (string.IsNullOrWhiteSpace(LastName) ||
-            string.IsNullOrWhiteSpace(FirstName) ||
-            string.IsNullOrWhiteSpace(Email) ||
-            string.IsNullOrWhiteSpace(ContactNumber) ||
-            string.IsNullOrWhiteSpace(FireStation))
-        {
-            ErrorMessage = "Please fill in all fields.";
-            return;
-        }
-
-        if (!MailAddress.TryCreate(Email.Trim(), out _))
-        {
-            ErrorMessage = "Please enter a valid email address.";
-            return;
-        }
-
-        if (Password.Length < 6)
-        {
-            ErrorMessage = "Password must be at least 6 characters.";
-            return;
-        }
-
-        if (Password != ConfirmPassword)
-        {
-            ErrorMessage = "Passwords do not match.";
-            return;
-        }
-
-        if (await _users.EmailExistsAsync(NormalizedEmail))
-        {
-            AppLog.Info("[SignUp] email already exists in local database");
-            ErrorMessage = "This email is already registered on this device. Please log in.";
-            return;
-        }
-
-        FirebaseSession session;
         try
         {
-            session = await _firebase.SignUpAsync(NormalizedEmail, Password);
-            AppLog.Info("[SignUp] Firebase account created");
-        }
-        catch (FirebaseAuthException ex) when (ex.Code.StartsWith("EMAIL_EXISTS"))
-        {
-            // Account exists in Firebase but not in SQLite (abandoned sign-up, new phone, reset database).
-            AppLog.Info("[SignUp] Firebase account already exists, trying to resume with sign-in");
-            session = await _firebase.SignInAsync(NormalizedEmail, Password);
-
-            if (session.EmailVerified)
+            await RunAsync("Verify email (step 1)", async () =>
             {
-                AppLog.Info("[SignUp] existing account is already verified, saving locally");
-                await SaveLocalAndFinishAsync(session.Uid);
-                return;
-            }
-        }
+                if (string.IsNullOrWhiteSpace(LastName) ||
+                    string.IsNullOrWhiteSpace(FirstName) ||
+                    string.IsNullOrWhiteSpace(Email) ||
+                    string.IsNullOrWhiteSpace(ContactNumber) ||
+                    string.IsNullOrWhiteSpace(FireStation))
+                {
+                    ErrorMessage = "Please fill in all fields.";
+                    return;
+                }
 
-        await _firebase.SendVerificationEmailAsync(session.IdToken);
-        AppLog.Info("[SignUp] verification email sent, waiting for the user");
-        IsAwaitingVerification = true;
-    });
+                if (!MailAddress.TryCreate(Email.Trim(), out _))
+                {
+                    ErrorMessage = "Please enter a valid email address.";
+                    return;
+                }
+
+                if (Password.Length < 6)
+                {
+                    ErrorMessage = "Password must be at least 6 characters.";
+                    return;
+                }
+
+                if (Password != ConfirmPassword)
+                {
+                    ErrorMessage = "Passwords do not match.";
+                    return;
+                }
+
+                if (await _users.EmailExistsAsync(NormalizedEmail))
+                {
+                    AppLog.Info("[SignUp] email already exists in local database");
+                    ErrorMessage = "This email is already registered on this device. Please log in.";
+                    return;
+                }
+
+                FirebaseSession session;
+                try
+                {
+                    session = await _firebase.SignUpAsync(NormalizedEmail, Password);
+                    AppLog.Info("[SignUp] Firebase account created");
+                }
+                catch (FirebaseAuthException ex) when (ex.Code.StartsWith("EMAIL_EXISTS"))
+                {
+                    // Account exists in Firebase but not in SQLite (abandoned sign-up, new phone, reset database).
+                    AppLog.Info("[SignUp] Firebase account already exists, trying to resume with sign-in");
+                    session = await _firebase.SignInAsync(NormalizedEmail, Password);
+
+                    if (session.EmailVerified)
+                    {
+                        AppLog.Info("[SignUp] existing account is already verified, saving locally");
+                        await SaveLocalAndFinishAsync(session.Uid);
+                        return;
+                    }
+                }
+
+                await _firebase.SendVerificationEmailAsync(session.IdToken);
+                AppLog.Info("[SignUp] verification email sent, waiting for the user");
+                IsAwaitingVerification = true;
+            });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[SignUp] VerifyEmail command failed unexpectedly");
+            ErrorMessage = "Something went wrong. Please try again.";
+        }
+    }
 
     // STEP 2: the user clicked the link in the email and taps "I've verified my email".
     // Ask Firebase; only if verified, save to SQLite.
     [RelayCommand]
-    private Task CheckVerificationAsync() => RunAsync("Check verification (step 2)", async () =>
+    private async Task CheckVerificationAsync()
     {
-        var session = await _firebase.SignInAsync(NormalizedEmail, Password);
-
-        if (!session.EmailVerified)
+        try
         {
-            AppLog.Info("[SignUp] email not verified yet");
-            ErrorMessage = "Your email is not verified yet. Open the link we sent (check Spam too), then try again.";
-            return;
-        }
+            await RunAsync("Check verification (step 2)", async () =>
+            {
+                var session = await _firebase.SignInAsync(NormalizedEmail, Password);
 
-        await SaveLocalAndFinishAsync(session.Uid);
-    });
+                if (!session.EmailVerified)
+                {
+                    AppLog.Info("[SignUp] email not verified yet");
+                    ErrorMessage = "Your email is not verified yet. Open the link we sent (check Spam too), then try again.";
+                    return;
+                }
+
+                await SaveLocalAndFinishAsync(session.Uid);
+            });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[SignUp] CheckVerification command failed unexpectedly");
+            ErrorMessage = "Something went wrong. Please try again.";
+        }
+    }
 
     [RelayCommand]
-    private Task ResendEmailAsync() => RunAsync("Resend verification email", async () =>
+    private async Task ResendEmailAsync()
     {
-        var session = await _firebase.SignInAsync(NormalizedEmail, Password);
-        await _firebase.SendVerificationEmailAsync(session.IdToken);
-        await Shell.Current.DisplayAlert("Sent", "Verification email sent again.", "OK");
-    });
+        try
+        {
+            await RunAsync("Resend verification email", async () =>
+            {
+                var session = await _firebase.SignInAsync(NormalizedEmail, Password);
+                await _firebase.SendVerificationEmailAsync(session.IdToken);
+                await Shell.Current.DisplayAlertAsync("Sent", "Verification email sent again.", "OK");
+            });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[SignUp] ResendEmail command failed unexpectedly");
+            ErrorMessage = "Something went wrong. Please try again.";
+        }
+    }
 
     [RelayCommand]
     private void CancelVerification()
@@ -183,29 +225,37 @@ public partial class SignUpViewModel : ObservableObject
     // Only called after Firebase says the email is verified.
     private async Task SaveLocalAndFinishAsync(string firebaseUid)
     {
-        var (hash, salt) = PasswordHasher.Hash(Password);
-
-        int id = await _users.InsertUserAsync(new User
+        try
         {
-            LastName = LastName.Trim(),
-            FirstName = FirstName.Trim(),
-            Email = NormalizedEmail,
-            ContactNumber = ContactNumber.Trim(),
-            FireStation = FireStation!,
-            PasswordHash = hash,
-            PasswordSalt = salt,
-            FirebaseUid = firebaseUid,
-            IsEmailVerified = true,
-            VerifiedAt = DateTime.UtcNow,
-        });
-        AppLog.Info($"[SignUp] user saved to SQLite (id={id})");
+            var (hash, salt) = PasswordHasher.Hash(Password);
 
-        // Wala na kinahanglan ang password sa memory human ma-save.
-        Password = string.Empty;
-        ConfirmPassword = string.Empty;
+            int id = await _users.InsertUserAsync(new User
+            {
+                LastName = LastName.Trim(),
+                FirstName = FirstName.Trim(),
+                Email = NormalizedEmail,
+                ContactNumber = ContactNumber.Trim(),
+                FireStation = FireStation!,
+                PasswordHash = hash,
+                PasswordSalt = salt,
+                FirebaseUid = firebaseUid,
+                IsEmailVerified = true,
+                VerifiedAt = DateTime.UtcNow,
+            });
+            AppLog.Info($"[SignUp] user saved to SQLite (id={id})");
 
-        await Shell.Current.DisplayAlert("Success", "Email verified. You can now log in.", "OK");
-        await Shell.Current.GoToAsync("..");
+            // Wala na kinahanglan ang password sa memory human ma-save.
+            Password = string.Empty;
+            ConfirmPassword = string.Empty;
+
+            await Shell.Current.DisplayAlertAsync("Success", "Email verified. You can now log in.", "OK");
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex, "[SignUp] Saving user and finishing sign-up failed");
+            throw;
+        }
     }
 
     [RelayCommand]

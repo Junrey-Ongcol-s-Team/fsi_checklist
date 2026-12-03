@@ -96,6 +96,38 @@ public partial class LoginViewModel : ObservableObject
         bool passwordOk = await Task.Run(() =>
             PasswordHasher.Verify(typedPassword, user.PasswordHash, user.PasswordSalt));
 
+        // Offline check failed. Kung nag-reset ug password sa Firebase, luma pa ang local hash.
+        // Kung naay internet, i-verify sa Firebase ug i-update ang local hash.
+        if (!passwordOk && Connectivity.Current.NetworkAccess == NetworkAccess.Internet)
+        {
+            AppLog.Info("[Login] offline check failed, trying Firebase (maybe password was reset)");
+            try
+            {
+                var session = await _firebase.SignInAsync(normalizedEmail, typedPassword);
+
+                // Molampos ra ni kung sakto ang password sa Firebase
+                var (newHash, newSalt) = await Task.Run(() => PasswordHasher.Hash(typedPassword));
+                await _users.UpdatePasswordAsync(normalizedEmail, newHash, newSalt);
+
+                user.PasswordHash = newHash;
+                user.PasswordSalt = newSalt;
+                passwordOk = true;
+
+                if (session.EmailVerified && !user.IsEmailVerified)
+                {
+                    await _users.MarkEmailVerifiedAsync(normalizedEmail);
+                    user.IsEmailVerified = true;
+                }
+
+                AppLog.Info("[Login] local password synced from Firebase");
+            }
+            catch (Exception ex)
+            {
+                // Sayop ang password sa Firebase pud, o naay network error
+                AppLog.Info($"[Login] Firebase fallback failed: {ex.Message}");
+            }
+        }
+
         if (!passwordOk)
         {
             AppLog.Info("[Login] wrong password");
@@ -187,6 +219,48 @@ public partial class LoginViewModel : ObservableObject
         {
             AppLog.Error(ex, $"[Login] {action} failed unexpectedly");
             ErrorMessage = "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ForgotPasswordAsync()
+    {
+        try
+        {
+            if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+            {
+                await Dialogs.ShowAsync("No internet", "Resetting your password needs an internet connection.");
+                return;
+            }
+
+            string? email = await Shell.Current.DisplayPromptAsync(
+                "Reset password",
+                "Enter your registered email. We'll send a reset link.",
+                accept: "Send",
+                cancel: "Cancel",
+                placeholder: "Email",
+                keyboard: Keyboard.Email,
+                initialValue: Email?.Trim() ?? "");
+
+            if (string.IsNullOrWhiteSpace(email))
+                return;
+
+            IsBusy = true;
+           
+            await _firebase.SendPasswordResetAsync(email.Trim());
+
+            await Dialogs.ShowAsync("Check your email",
+                $"If an account exists for {email.Trim()}, a password reset link has been sent. Check your Spam folder too.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error(ex);
+            ErrorMessage = AppLog.Describe(ex);
+            
         }
         finally
         {

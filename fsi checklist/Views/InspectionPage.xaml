@@ -27,7 +27,7 @@
         </Style>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
 
         <!--  Search  -->
         <SearchBar
@@ -208,5 +208,13 @@
             FontAttributes="Bold"
             HeightRequest="52"
             Text="+  New inspection" />
+
+        <Label
+            Grid.Row="4"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
     </Grid>
 </ContentPage>

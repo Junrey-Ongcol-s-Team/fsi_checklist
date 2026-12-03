@@ -164,4 +164,44 @@ public sealed class FirebaseAuthService
             _ => $"Firebase error: {code}",
         };
     }
+
+    public async Task SendPasswordResetAsync(string email)
+    {
+        try
+        {
+            var url = $"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={ApiKey}";
+            var payload = new { requestType = "PASSWORD_RESET", email };
+
+            var response = await _http.PostAsJsonAsync(url, payload);
+            var body = await response.Content.ReadAsStringAsync();
+            Debug.WriteLine($"[Firebase] PasswordReset {(int)response.StatusCode}: {body}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                string code = "UNKNOWN";
+                try
+                {
+                    using var doc = JsonDocument.Parse(body);
+                    code = doc.RootElement.GetProperty("error").GetProperty("message").GetString() ?? code;
+                }
+                catch { /* body wasn't JSON */ }
+
+                // EMAIL_NOT_FOUND: ayaw ipakita sa user para dili ma-guess ang mga registered email
+                if (code.StartsWith("EMAIL_NOT_FOUND"))
+                    return;
+
+                throw new InvalidOperationException(code switch
+                {
+                    var c when c.StartsWith("INVALID_EMAIL") => "That email address isn't valid.",
+                    var c when c.StartsWith("TOO_MANY_ATTEMPTS") => "Too many requests. Please try again later.",
+                    _ => $"Couldn't send the reset email ({code})."
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Firebase] SendPasswordResetAsync failed: {ex}");
+            throw;
+        }
+    }
 }

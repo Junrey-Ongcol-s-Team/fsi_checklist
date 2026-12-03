@@ -5,18 +5,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:views="clr-namespace:fsi_checklist.Views"
     xmlns:local="clr-namespace:fsi_checklist"
-    BackgroundColor="{StaticResource Primary}"
-    ForegroundColor="White"
-    TitleColor="White"
+    Shell.BackgroundColor="{StaticResource Primary}"
+    Shell.ForegroundColor="White"
+    Shell.TitleColor="White"
+    Shell.FlyoutBehavior="Disabled"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
     Title="BFP Fire System Checklist Inspection">
 
-    <!-- This is the first page the user sees after splash -->
+    <!-- First item = the page shown at startup -->
     <ShellContent
         Title="Login"
         ContentTemplate="{DataTemplate views:LoginPage}"
         Route="Login" />
 
-    <!-- Real home / checklist page after successful login -->
     <ShellContent
         Title="Home"
         ContentTemplate="{DataTemplate local:MainPage}"

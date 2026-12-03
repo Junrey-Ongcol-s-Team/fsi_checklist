@@ -92,14 +92,17 @@ public sealed partial class DashboardRow : ObservableObject
 
 public sealed partial class DashboardPageViewModel : ObservableObject
 {
+    private readonly SessionService _session;
     private readonly InspectionService _inspections;
     private readonly PrintService _print;   // para sa PDF sulod sa Export
     private List<DashboardRow> _all = new();
-
-    public DashboardPageViewModel(InspectionService inspections, PrintService print)
+    public string FullName =>
+    _session.CurrentUser is { } u ? $"{u.FirstName} {u.LastName}".ToUpper() : "";
+    public DashboardPageViewModel(InspectionService inspections, PrintService print, SessionService session)
     {
         _inspections = inspections;
         _print = print;
+        _session = session;
     }
 
     public ObservableCollection<DashboardRow> Items { get; } = new();
@@ -493,9 +496,18 @@ public sealed partial class DashboardPageViewModel : ObservableObject
     {
         try
         {
+            bool proceed = await Shell.Current.DisplayAlertAsync(
+                "Choose an FSI export (.zip) from Downloads, Messenger, Gmail or Drive.",
+                "Select the exported inspection file to import.",
+                "Yes",
+                "No");
+
+            if (!proceed)
+                return;
+
             var file = await Microsoft.Maui.Storage.FilePicker.Default.PickAsync(new PickOptions
             {
-                PickerTitle = "Choose an FSI export (.zip) from Downloads, Messenger, Gmail or Drive",
+                PickerTitle = "Choose an FSI export (.zip)",
             });
             if (file == null)
                 return;

@@ -63,8 +63,9 @@
         </DataTemplate>
     </ContentPage.Resources>
 
-    <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="12">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="16" Spacing="12">
 
             <Label
                 FontAttributes="Bold"
@@ -116,6 +117,15 @@
             <signoff:CompleteInspectionButton Command="{Binding CompleteCommand}" IsEnabled="{Binding CanComplete}" />
 
             <signoff:BackToInspectionsButton Command="{Binding BackToDashboardCommand}" />
-        </VerticalStackLayout>
-    </ScrollView>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Label
+            Grid.Row="1"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
+    </Grid>
 </ContentPage>

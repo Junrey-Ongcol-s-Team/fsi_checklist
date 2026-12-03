@@ -421,7 +421,7 @@
 
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
 
         <Label
             Grid.Row="0"
@@ -471,5 +471,13 @@
                 </Grid>
             </VerticalStackLayout>
         </Border>
+
+        <Label
+            Grid.Row="3"
+            Margin="0,0,0,18"
+            FontSize="12"
+            HorizontalOptions="Center"
+            TextColor="{StaticResource Gray500}"
+            Text="Developed by Ongcol Dev Team © 2026" />
     </Grid>
 </ContentPage>

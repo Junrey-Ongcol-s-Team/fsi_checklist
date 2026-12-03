@@ -80,20 +80,20 @@ public sealed class UserService
         });
 
     // Use after a Firebase password reset so the offline hash doesn't go stale.
-    public Task UpdatePasswordAsync(int userId, string hash, string salt) =>
-        GuardAsync("UpdatePassword", async () =>
-        {
-            await using var db = await _database.OpenContextAsync();
+    public Task UpdatePasswordAsync(string email, string hash, string salt) =>
+     GuardAsync("UpdatePassword", async () =>
+     {
+         await using var db = await _database.OpenContextAsync();
 
-            var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-            if (user is null)
-                return true;
+         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+         if (user is null)
+             return true;
 
-            user.PasswordHash = hash;
-            user.PasswordSalt = salt;
-            await db.SaveChangesAsync();
-            return true;
-        });
+         user.PasswordHash = hash;
+         user.PasswordSalt = salt;
+         await db.SaveChangesAsync();
+         return true;
+     });
 
     // Logs any failure with its stack trace, then rethrows so the caller (ViewModel) can show a message.
     private static async Task<T> GuardAsync<T>(string operation, Func<Task<T>> work)
