@@ -22,19 +22,12 @@
                 Spacing="12">
 
                 <!-- Pwede nimo ilisan ug BFP logo Image kini -->
-                <Border
-                    BackgroundColor="White"
-                    HeightRequest="88"
-                    HorizontalOptions="Center"
-                    Stroke="Transparent"
-                    StrokeShape="RoundRectangle 44"
-                    WidthRequest="88">
-                    <Label
-                        FontSize="44"
-                        HorizontalOptions="Center"
-                        Text="🔥"
-                        VerticalOptions="Center" />
-                </Border>
+
+                <Image
+                    Source="bfp_app_icon.png"
+                    Aspect="AspectFit"
+                    HeightRequest="88"/>
+
 
                 <Label
                     FontAttributes="Bold"

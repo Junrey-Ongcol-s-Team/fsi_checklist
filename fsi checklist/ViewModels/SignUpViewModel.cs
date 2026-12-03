@@ -143,7 +143,7 @@ public partial class SignUpViewModel : ObservableObject
                     if (session.EmailVerified)
                     {
                         AppLog.Info("[SignUp] existing account is already verified, saving locally");
-                        await SaveLocalAndFinishAsync(session.Uid);
+                        await SaveLocalAndFinishAsync(session);          // was: session.Uid
                         return;
                     }
                 }
@@ -178,7 +178,7 @@ public partial class SignUpViewModel : ObservableObject
                     return;
                 }
 
-                await SaveLocalAndFinishAsync(session.Uid);
+                await SaveLocalAndFinishAsync(session);          // was: session.Uid
             });
         }
         catch (Exception ex)
@@ -223,7 +223,8 @@ public partial class SignUpViewModel : ObservableObject
     }
 
     // Only called after Firebase says the email is verified.
-    private async Task SaveLocalAndFinishAsync(string firebaseUid)
+    // Only called after Firebase says the email is verified.
+    private async Task SaveLocalAndFinishAsync(FirebaseSession session)
     {
         try
         {
@@ -238,11 +239,29 @@ public partial class SignUpViewModel : ObservableObject
                 FireStation = FireStation!,
                 PasswordHash = hash,
                 PasswordSalt = salt,
-                FirebaseUid = firebaseUid,
+                FirebaseUid = session.Uid,
                 IsEmailVerified = true,
                 VerifiedAt = DateTime.UtcNow,
             });
             AppLog.Info($"[SignUp] user saved to SQLite (id={id})");
+
+            // I-upload ang profile sa Firestore aron makuha sa bag-ong device.
+            // Dili ni ma-block ang signup kung mapakyas; ma-backfill ra sa sunod nga login.
+            try
+            {
+                await _firebase.SaveProfileAsync(
+                    session.Uid, session.IdToken,
+                    new FirebaseProfile(
+                        FirstName.Trim(), LastName.Trim(),
+                        ContactNumber.Trim(), FireStation ?? string.Empty),
+                    NormalizedEmail);
+                Preferences.Default.Set($"profile_synced_{NormalizedEmail}", true);
+                AppLog.Info("[SignUp] profile uploaded to Firestore");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Info($"[SignUp] profile upload failed (will retry at login): {ex.Message}");
+            }
 
             // Wala na kinahanglan ang password sa memory human ma-save.
             Password = string.Empty;

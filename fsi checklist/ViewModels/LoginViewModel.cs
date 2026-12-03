@@ -85,13 +85,57 @@ public partial class LoginViewModel : ObservableObject
         string typedPassword = Password;
 
         var user = await _users.GetUserByEmailAsync(normalizedEmail);
+
+        // ---------------------------------------------------------------
+        // WALAY LOCAL ACCOUNT (bag-ong install):
+        // Firebase una -> i-save sa local -> login
+        // ---------------------------------------------------------------
         if (user is null)
         {
-            AppLog.Info("[Login] no local account for that email");
-            ErrorMessage = "No account found on this device. Tap Sign Up first (use the same email and password if you registered before).";
+            AppLog.Info("[Login] no local account, checking Firebase");
+
+            if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+            {
+                ErrorMessage = "No account on this device yet. Connect to the internet to log in for the first time.";
+                return;
+            }
+
+            var session = await TrySignInFirebaseAsync(normalizedEmail, typedPassword);
+            if (session is null)
+            {
+                ErrorMessage = "Incorrect email or password, or no account exists. Tap Sign Up if you're new.";
+                return;
+            }
+
+            if (!session.EmailVerified)
+            {
+                ErrorMessage = "Please verify your email first (open the link we sent), then log in again.";
+                return;
+            }
+
+            var (hash, salt) = await Task.Run(() => PasswordHasher.Hash(typedPassword));
+
+            // Kuhaa ang profile sa Firestore (null kung wala pa)
+            FirebaseProfile? profile = null;
+            try { profile = await _firebase.GetProfileAsync(session.Uid, session.IdToken); }
+            catch (Exception ex) { AppLog.Info($"[Login] profile fetch failed: {ex.Message}"); }
+
+            user = await _users.AddFromFirebaseAsync(
+                normalizedEmail, session.Uid,
+                profile?.FirstName ?? "", profile?.LastName ?? "",
+                profile?.ContactNumber ?? "", profile?.FireStation ?? "",
+                hash, salt);
+
+            Preferences.Default.Set($"profile_synced_{normalizedEmail}", true);
+            AppLog.Info("[Login] Firebase account saved to local database");
+            _ = BackfillProfileAsync(user, typedPassword);   // fire-and-forget, hindi mo-block sa login
+            await CompleteLoginAsync(user, RememberMe);
             return;
         }
 
+        // ---------------------------------------------------------------
+        // NAAY LOCAL ACCOUNT: offline login
+        // ---------------------------------------------------------------
         // PBKDF2 is slow on purpose, so keep it off the UI thread.
         bool passwordOk = await Task.Run(() =>
             PasswordHasher.Verify(typedPassword, user.PasswordHash, user.PasswordSalt));
@@ -101,11 +145,10 @@ public partial class LoginViewModel : ObservableObject
         if (!passwordOk && Connectivity.Current.NetworkAccess == NetworkAccess.Internet)
         {
             AppLog.Info("[Login] offline check failed, trying Firebase (maybe password was reset)");
-            try
-            {
-                var session = await _firebase.SignInAsync(normalizedEmail, typedPassword);
 
-                // Molampos ra ni kung sakto ang password sa Firebase
+            var session = await TrySignInFirebaseAsync(normalizedEmail, typedPassword);
+            if (session is not null)
+            {
                 var (newHash, newSalt) = await Task.Run(() => PasswordHasher.Hash(typedPassword));
                 await _users.UpdatePasswordAsync(normalizedEmail, newHash, newSalt);
 
@@ -121,11 +164,6 @@ public partial class LoginViewModel : ObservableObject
 
                 AppLog.Info("[Login] local password synced from Firebase");
             }
-            catch (Exception ex)
-            {
-                // Sayop ang password sa Firebase pud, o naay network error
-                AppLog.Info($"[Login] Firebase fallback failed: {ex.Message}");
-            }
         }
 
         if (!passwordOk)
@@ -140,8 +178,8 @@ public partial class LoginViewModel : ObservableObject
         if (!user.IsEmailVerified)
         {
             AppLog.Info("[Login] local user not verified, checking Firebase");
-            var session = await _firebase.SignInAsync(normalizedEmail, typedPassword);
-            if (!session.EmailVerified)
+            var session = await TrySignInFirebaseAsync(normalizedEmail, typedPassword);
+            if (session is null || !session.EmailVerified)
             {
                 ErrorMessage = "Please verify your email first (open the link we sent), then log in again.";
                 return;
@@ -153,6 +191,46 @@ public partial class LoginViewModel : ObservableObject
 
         await CompleteLoginAsync(user, RememberMe);
     });
+    // Kausa ra kada device: kung wala pa ang profile sa Firestore, i-upload gikan sa local
+    private async Task BackfillProfileAsync(User user, string password)
+    {
+        try
+        {
+            string key = $"profile_synced_{user.Email}";
+            if (Preferences.Default.Get(key, false)) return;
+            if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet) return;
+
+            var session = await _firebase.SignInAsync(user.Email, password);
+            var existing = await _firebase.GetProfileAsync(session.Uid, session.IdToken);
+            if (existing is null)
+            {
+                await _firebase.SaveProfileAsync(session.Uid, session.IdToken,
+                    new FirebaseProfile(user.FirstName, user.LastName, user.ContactNumber, user.FireStation),
+                    user.Email);
+            }
+
+            Preferences.Default.Set(key, true);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[Login] profile backfill skipped: {ex.Message}");
+        }
+    }
+    // Helper: ibalik ang session kung molampos; null kung sayop ang password,
+    // walay account, o walay internet (FirebaseAuthException o bisan unsa nga error).
+    private async Task<FirebaseSession?> TrySignInFirebaseAsync(string email, string password)
+    {
+        try
+        {
+            return await _firebase.SignInAsync(email, password);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Info($"[Login] Firebase sign-in failed: {ex.Message}");
+            return null;
+        }
+    }
+
 
     private async Task CompleteLoginAsync(User user, bool remember)
     {

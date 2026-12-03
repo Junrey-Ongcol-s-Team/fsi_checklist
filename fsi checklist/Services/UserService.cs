@@ -116,4 +116,31 @@ public sealed class UserService
         await using var db = await _database.OpenContextAsync();
         return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
     });
+    public Task<User> AddFromFirebaseAsync(
+        string email, string firebaseUid, string firstName, string lastName,
+        string contactNumber, string fireStation,
+        string passwordHash, string passwordSalt) =>
+        GuardAsync("AddFromFirebase", async () =>
+        {
+            await using var db = await _database.OpenContextAsync();
+
+            var user = new User
+            {
+                Email = email,
+                FirebaseUid = firebaseUid,
+                FirstName = firstName,
+                LastName = lastName,
+                ContactNumber = contactNumber,
+                FireStation = fireStation,
+                PasswordHash = passwordHash,
+                PasswordSalt = passwordSalt,
+                IsEmailVerified = true,
+                VerifiedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+            return user;
+        });
 }

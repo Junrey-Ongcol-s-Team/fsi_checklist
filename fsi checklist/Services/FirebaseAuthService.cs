@@ -1,10 +1,13 @@
 ﻿using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace fsi_checklist.Services;
 
-public sealed record FirebaseSession(string Uid, string IdToken, bool EmailVerified);
+public sealed record FirebaseSession(string Uid, string IdToken, bool EmailVerified, string? DisplayName = null);
+public sealed record FirebaseProfile(string FirstName, string LastName, string ContactNumber, string FireStation);
 
 public sealed class FirebaseAuthException(string code) : Exception(code)
 {
@@ -16,6 +19,9 @@ public sealed class FirebaseAuthService
     // Keep your existing Web API key on this line (I left a placeholder here only so I don't repeat it).
     private const string ApiKey = "AIzaSyATonW9M0gruOpCAnEe6eCItWqffafJub0";
     private const string BaseUrl = "https://identitytoolkit.googleapis.com/v1/accounts:";
+    private const string ProjectId = "fsi-checklist";
+    private static string DocUrl(string uid) =>
+    $"https://firestore.googleapis.com/v1/projects/{ProjectId}/databases/(default)/documents/users/{uid}";
 
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
@@ -39,10 +45,12 @@ public sealed class FirebaseAuthService
             string uid = r.GetProperty("localId").GetString()!;
 
             var lookup = await PostAsync("lookup", new { idToken });
-            bool verified = lookup.GetProperty("users")[0].GetProperty("emailVerified").GetBoolean();
+            var u = lookup.GetProperty("users")[0];
+            bool verified = u.GetProperty("emailVerified").GetBoolean();
+            string? displayName = u.TryGetProperty("displayName", out var dn) ? dn.GetString() : null;
 
             AppLog.Info($"[Firebase] SignIn emailVerified={verified}");
-            return new FirebaseSession(uid, idToken, verified);
+            return new FirebaseSession(uid, idToken, verified, displayName);
         });
 
     public Task SendVerificationEmailAsync(string idToken) =>
@@ -204,4 +212,65 @@ public sealed class FirebaseAuthService
             throw;
         }
     }
+
+    /// <summary>Create or overwrite users/{uid} in Firestore.</summary>
+    public Task SaveProfileAsync(string uid, string idToken, FirebaseProfile p, string email) =>
+        GuardAsync("SaveProfile", MaskEmail(email), async () =>
+        {
+            var body = new
+            {
+                fields = new
+                {
+                    email = new { stringValue = email },
+                    firstName = new { stringValue = p.FirstName },
+                    lastName = new { stringValue = p.LastName },
+                    contactNumber = new { stringValue = p.ContactNumber },
+                    fireStation = new { stringValue = p.FireStation },
+                    updatedAt = new { timestampValue = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") },
+                }
+            };
+
+            using var req = new HttpRequestMessage(HttpMethod.Patch, DocUrl(uid))
+            {
+                Content = JsonContent.Create(body)
+            };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", idToken);
+
+            using var res = await _http.SendAsync(req);
+            if (!res.IsSuccessStatusCode)
+            {
+                string raw = await res.Content.ReadAsStringAsync();
+                AppLog.Info($"[Firebase] Firestore PATCH -> HTTP {(int)res.StatusCode}: {Truncate(raw, 200)}");
+                throw new FirebaseAuthException($"FIRESTORE_HTTP_{(int)res.StatusCode}");
+            }
+            return true;
+        });
+
+    /// <summary>Read users/{uid}. Returns null if the document doesn't exist yet.</summary>
+    public Task<FirebaseProfile?> GetProfileAsync(string uid, string idToken) =>
+        GuardAsync<FirebaseProfile?>("GetProfile", "current session", async () =>
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, DocUrl(uid));
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", idToken);
+
+            using var res = await _http.SendAsync(req);
+            if (res.StatusCode == HttpStatusCode.NotFound)
+                return null;
+
+            string raw = await res.Content.ReadAsStringAsync();
+            if (!res.IsSuccessStatusCode)
+            {
+                AppLog.Info($"[Firebase] Firestore GET -> HTTP {(int)res.StatusCode}: {Truncate(raw, 200)}");
+                throw new FirebaseAuthException($"FIRESTORE_HTTP_{(int)res.StatusCode}");
+            }
+
+            using var doc = JsonDocument.Parse(raw);
+            var f = doc.RootElement.GetProperty("fields");
+
+            string S(string name) =>
+                f.TryGetProperty(name, out var v) && v.TryGetProperty("stringValue", out var s)
+                    ? s.GetString() ?? "" : "";
+
+            return new FirebaseProfile(S("firstName"), S("lastName"), S("contactNumber"), S("fireStation"));
+        });
 }

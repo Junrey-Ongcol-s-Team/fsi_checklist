@@ -67,7 +67,7 @@
 	<ItemGroup>
 		<!-- App Icon -->
 		<!-- BFP icon: navy background + bfpicon.png (walay gold border). 0.58 aron dili maputol ang "BFP INSPECTION" sa lingin nga icon sa Android. -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\bfpicon.png" ForegroundScale="0.58" Color="#0A2A5C" />
+		<!-- App Icon --><MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
 
 		<!-- Splash Screen -->
 		<!-- Ang system splash: navy ra (walay .NET logo); ang BFP banner naa sa Views/SplashPage.cs -->
